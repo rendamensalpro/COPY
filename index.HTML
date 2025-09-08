@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Completo - Saldo do Copy</title>
+    <style>
+        :root {
+            --primary-color: #007bff; --secondary-color: #ffc107; --text-dark: #343a40;
+            --text-light: #6c757d; --bg-light: #f8f9fa; --bg-white: #ffffff; --border-color: #dee2e6;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f0f2f5; color: var(--text-dark); margin: 0; padding: 10px;
+        }
+        .container {
+            max-width: 1200px; margin: auto; background-color: var(--bg-white);
+            padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        h1, h2, h3 { color: #1c2b4d; text-align: center; }
+        .tab-nav { display: flex; border-bottom: 2px solid var(--border-color); margin-bottom: 25px; }
+        .tab-button {
+            padding: 12px 20px; cursor: pointer; background-color: transparent; border: none;
+            font-size: 1.1rem; font-weight: 600; color: var(--text-light);
+            border-bottom: 3px solid transparent; transition: all 0.2s ease-in-out;
+        }
+        .tab-button:hover { color: var(--primary-color); }
+        .tab-button.active { color: var(--primary-color); border-bottom-color: var(--primary-color); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+        .dashboard-card { background-color: var(--bg-light); padding: 25px; border-radius: 12px; border: 1px solid var(--border-color); text-align: center; }
+        .dashboard-card .title { font-size: 1rem; color: var(--text-light); margin: 0 0 10px 0; }
+        .dashboard-card .value { font-size: 2.2rem; font-weight: 700; color: #0056b3; margin: 0; }
+        .dashboard-card .value-brl { font-size: 1.5rem; font-weight: 600; color: #28a745; margin: 5px 0 0 0; }
+        .dolar-input-group { margin-top: 15px; }
+        .dolar-input-group label { font-size: 0.9rem; color: #666; display: block; margin-bottom: 5px; }
+        .dolar-input-group input { max-width: 120px; margin: auto; padding: 8px; border: 1px solid #ccc; border-radius: 5px; font-size: 1rem; font-weight: bold; text-align: center; }
+        .details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; }
+        .card { background-color: var(--bg-white); border-radius: 8px; border: 1px solid var(--border-color); overflow: hidden; }
+        .card h2 { background-color: var(--secondary-color); color: var(--text-dark); padding: 10px 15px; margin: 0; font-size: 1.1em; }
+        .card-body { padding: 15px; }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #e9ecef; white-space: nowrap; }
+        th { font-weight: 600; color: var(--text-light); background-color: var(--bg-light); }
+        .total-row { background-color: var(--secondary-color); font-weight: bold; }
+        .currency-usd::before { content: '$ '; }
+        [contenteditable="true"] { background-color: #fff9e6; border: 1px dashed var(--secondary-color); padding: 4px; outline: none; border-radius: 3px; }
+        .control-buttons { display: flex; justify-content: flex-end; margin-top: 15px; gap: 10px; }
+        button { background-color: var(--primary-color); color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-size: 0.9em; transition: background-color 0.2s; }
+        button:hover { background-color: #0056b3; }
+        .delete-btn { background-color: #dc3545; }
+        .delete-btn:hover { background-color: #c82333; }
+        .add-row-btn { background-color: #28a745; }
+        .add-row-btn:hover { background-color: #218838; }
+
+        /* Estilos da Seção de Traders */
+        #trader-list-section { margin-top: 20px; }
+        #trader-list .card-body { padding: 0; }
+        .trader-card {
+            display: grid; grid-template-columns: 200px 1fr auto; align-items: center;
+            gap: 15px; padding: 15px; border-bottom: 1px solid var(--border-color);
+        }
+        .trader-card:last-child { border-bottom: none; }
+        .trader-name-header { font-size: 1.2rem; font-weight: bold; color: var(--primary-color); grid-column: 1 / -1; margin-bottom: 5px; text-align: left;}
+        .graph-placeholder {
+            width: 100%; height: 80px; background-color: #e9ecef; border-radius: 5px;
+            background-size: cover; background-position: center; cursor: pointer;
+            position: relative; overflow: hidden;
+            display: flex; align-items: center; justify-content: center; /* Para centralizar o texto ou a imagem */
+            color: var(--text-light); font-size: 0.8rem; text-align: center;
+        }
+        .graph-placeholder img { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; }
+        .graph-placeholder svg {
+            width: 60%; /* Ajuste o tamanho do ícone SVG */
+            height: 60%;
+            fill: #99aab5; /* Cor do ícone */
+            pointer-events: none; /* Garante que o clique duplo vá para o div pai */
+        }
+        .trader-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+        .stat-item { text-align: center; }
+        .stat-item .label { font-size: 0.8rem; color: var(--text-light); display: block; }
+        .stat-item .value { font-size: 1.1rem; font-weight: 600; color: var(--text-dark); }
+        .trader-actions { display: flex; flex-direction: column; gap: 8px; }
+        
+        @media (max-width: 992px) {
+            .trader-card { grid-template-columns: 150px 1fr; }
+            .trader-name-header { grid-column: 1 / -1; }
+            .trader-actions { grid-row: 2; grid-column: 3; }
+        }
+        @media (max-width: 768px) {
+            body { padding: 5px; }
+            .container { padding: 15px; }
+            h1 { font-size: 1.5rem; }
+            .details-grid { grid-template-columns: 1fr; }
+            .dashboard-card .value { font-size: 1.8rem; }
+            .trader-card { grid-template-columns: 1fr; text-align: center; }
+            .trader-name-header { text-align: center; margin-bottom: 15px;}
+            .graph-placeholder { margin: auto; width: 80%; }
+            .trader-stats { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+            .trader-actions { flex-direction: row; justify-content: center; margin-top: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Painel de Controle - Copy Trade</h1>
+
+        <div class="tab-nav">
+            <button class="tab-button active" onclick="openTab(event, 'dashboard')">Dashboard</button>
+            <button class="tab-button" onclick="openTab(event, 'details')">Análise Detalhada</button>
+        </div>
+
+        <div id="dashboard" class="tab-content active">
+            <div class="dashboard-grid">
+                <div class="dashboard-card"><p class="title">Saldo Atual Sócios</p><p id="db-saldo-usd" class="value">$ 0,00</p><p id="db-saldo-brl" class="value-brl">R$ 0,00</p><div class="dolar-input-group"><label for="dolarCotacao">Cotação do Dólar (R$):</label><input type="number" id="dolarCotacao" value="5.25" step="0.01" oninput="updateAllBRL()"></div></div>
+                <div class="dashboard-card"><p class="title">Investimento Total Clientes</p><p id="db-investimento-usd" class="value">$ 0,00</p><p id="db-investimento-brl" class="value-brl">R$ 0,00</p></div>
+                <div class="dashboard-card"><p class="title">Comissão do Mês</p><p id="db-comissao-usd" class="value">$ 0,00</p><p id="db-comissao-brl" class="value-brl">R$ 0,00</p></div>
+                <div class="dashboard-card"><p class="title">Clientes Ativos</p><p id="db-clientes" class="value">0</p></div>
+            </div>
+        </div>
+
+        <div id="details" class="tab-content">
+            <div class="details-grid">
+                 <div class="card">
+                    <h2>COPY - CLIENTES E INVESTIMENTO</h2>
+                    <div class="card-body">
+                        <div class="table-wrapper"><table id="clientesTable"><thead><tr><th>COPY</th><th style="text-align:right;">CLIENTES</th><th style="text-align:right;">INVESTIMENTO</th><th></th></tr></thead><tbody><tr><td class="editable-text" contenteditable="false">TOTAL COPIADOS FOREX CANADA</td><td class="editable-number" contenteditable="false">4</td><td class="editable-number currency-usd" contenteditable="false">5853.00</td><td><button class="delete-btn" onclick="deleteRow(this)">Excluir</button></td></tr><tr><td class="editable-text" contenteditable="false">TOTAL COPIADOS FOREX CONSERVADOR</td><td class="editable-number" contenteditable="false">11</td><td class="editable-number currency-usd" contenteditable="false">8139.00</td><td><button class="delete-btn" onclick="deleteRow(this)">Excluir</button></td></tr></tbody><tfoot><tr class="total-row"><td>TOTAL CLIENTES</td><td id="totalClientes">15</td><td id="totalInvestimentoUSD" class="currency-usd">13992.00</td><td></td></tr></tfoot></table></div>
+                        <div class="control-buttons"><button class="add-row-btn" onclick="addClienteRow()">Adicionar</button><button onclick="toggleEdit('clientesTable', this)">Editar</button></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h2>SALDO ATUAL SÓCIOS</h2>
+                    <div class="card-body">
+                        <div class="table-wrapper"><table id="contasTable"><thead><tr><th>CONTAS</th><th style="text-align:right;">SALDO</th><th></th></tr></thead><tbody><tr><td class="editable-text" contenteditable="false">TURBO</td><td class="editable-number currency-usd" contenteditable="false">60.18</td><td><button class="delete-btn" onclick="deleteRow(this)">Excluir</button></td></tr><tr><td class="editable-text" contenteditable="false">POUPANÇA COPIADA</td><td class="editable-number currency-usd" contenteditable="false">199.44</td><td><button class="delete-btn" onclick="deleteRow(this)">Excluir</button></td></tr><tr><td class="editable-text" contenteditable="false">FOREX CONSERVADOR</td><td class="editable-number currency-usd" contenteditable="false">184.10</td><td><button class="delete-btn" onclick="deleteRow(this)">Excluir</button></td></tr><tr><td class="editable-text" contenteditable="false">POUPANÇA</td><td class="editable-number currency-usd" contenteditable="false">221.79</td><td><button class="delete-btn" onclick="deleteRow(this)">Excluir</button></td></tr></tbody><tfoot><tr class="total-row"><td>TOTAL</td><td id="totalSaldo" class="currency-usd">665.51</td><td></td></tr></tfoot></table></div>
+                        <div class="control-buttons"><button class="add-row-btn" onclick="addContaRow()">Adicionar</button><button onclick="toggleEdit('contasTable', this)">Editar</button></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h2>COMISSÃO PAGA DENTRO DO MÊS</h2>
+                    <div class="card-body">
+                        <div class="table-wrapper"><table id="comissoesTable"><tbody><tr><td>COMISSÃO PAGA DENTRO DO MÊS</td><td id="comissaoMes" class="editable-number currency-usd" contenteditable="false">229.87</td></tr><tr><td>MEDIA COMISSÃO DIA (7 DIAS)</td><td id="mediaComissao" class="editable-number currency-usd" contenteditable="false">32.84</td></tr></tbody></table></div>
+                        <div class="control-buttons"><button onclick="toggleEdit('comissoesTable', this)">Editar</button></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" id="trader-list-section">
+                <h2>Estatísticas dos Traders (Copy)</h2>
+                <div class="card-body" id="trader-list">
+                    <div class="trader-card">
+                        <div class="trader-name-header editable-text" contenteditable="false">FOREXCANADA</div>
+                        <div class="graph-placeholder editable-image" title="Dê um clique duplo para inserir o link da imagem">
+                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16 11V7h4V3h-6v4h-2V3H8v4H6V3H2v4h4v4h2V7h2v4h6zm-2 2h-4v4h4v-4zM2 13v6h4v-6H2zm6 0v6h4v-6H8zm8 0v6h4v-6h-4z"/></svg>
+                        </div>
+                        <div class="trader-stats">
+                            <div class="stat-item"><span class="label">Lucro/Perda (USD)</span><span class="value editable-number" contenteditable="false">277.04</span></div>
+                            <div class="stat-item"><span class="label">Rendimento %</span><span class="value editable-number" contenteditable="false">357.47</span></div>
+                            <div class="stat-item"><span class="label">Rebaixamento %</span><span class="value editable-number" contenteditable="false">-23.00</span></div>
+                            <div class="stat-item"><span class="label">Conta aberta, dias</span><span class="value editable-number" contenteditable="false">243</span></div>
+                            <div class="stat-item"><span class="label">Balanço</span><span class="value editable-number" contenteditable="false">194.10</span></div>
+                            <div class="stat-item"><span class="label">Qtd. de transações</span><span class="value editable-number" contenteditable="false">22271</span></div>
+                            <div class="stat-item"><span class="label">Investidores</span><span class="value editable-number" contenteditable="false">11</span></div>
+                        </div>
+                        <div class="trader-actions">
+                            <button onclick="toggleTraderEdit(this)">Editar</button>
+                            <button class="delete-btn" onclick="deleteTraderCard(this)">Excluir</button>
+                        </div>
+                    </div>
+                    <div class="trader-card">
+                        <div class="trader-name-header editable-text" contenteditable="false">TURBO FOREX CANADA</div>
+                        <div class="graph-placeholder editable-image" title="Dê um clique duplo para inserir o link da imagem">
+                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16 11V7h4V3h-6v4h-2V3H8v4H6V3H2v4h4v4h2V7h2v4h6zm-2 2h-4v4h4v-4zM2 13v6h4v-6H2zm6 0v6h4v-6H8zm8 0v6h4v-6h-4z"/></svg>
+                        </div>
+                        <div class="trader-stats">
+                            <div class="stat-item"><span class="label">Lucro/Perda (USD)</span><span class="value editable-number" contenteditable="false">36.28</span></div>
+                            <div class="stat-item"><span class="label">Rendimento %</span><span class="value editable-number" contenteditable="false">67.44</span></div>
+                            <div class="stat-item"><span class="label">Rebaixamento %</span><span class="value editable-number" contenteditable="false">-11.97</span></div>
+                            <div class="stat-item"><span class="label">Conta aberta, dias</span><span class="value editable-number" contenteditable="false">34</span></div>
+                            <div class="stat-item"><span class="label">Balanço</span><span class="value editable-number" contenteditable="false">68.18</span></div>
+                            <div class="stat-item"><span class="label">Qtd. de transações</span><span class="value editable-number" contenteditable="false">2992</span></div>
+                            <div class="stat-item"><span class="label">Investidores</span><span class="value editable-number" contenteditable="false">4</span></div>
+                        </div>
+                        <div class="trader-actions">
+                            <button onclick="toggleTraderEdit(this)">Editar</button>
+                            <button class="delete-btn" onclick="deleteTraderCard(this)">Excluir</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="control-buttons" style="padding: 15px;"><button class="add-row-btn" onclick="addTraderCard()">Adicionar Trader</button></div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        formatInitialValues();
+        updateAllTotals();
+    });
+
+    function openTab(evt, tabName) {
+        document.querySelectorAll('.tab-content').forEach(tab => tab.style.display = 'none');
+        document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+        document.getElementById(tabName).style.display = 'block';
+        evt.currentTarget.classList.add('active');
+    }
+
+    function formatNumberForDisplay(value, currency = '') {
+        const number = parseFloat(value);
+        if (isNaN(number)) return `${currency}0,00`;
+        return `${currency}${number.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function parseValue(text) {
+        if (typeof text !== 'string') text = String(text);
+        const cleanText = text.replace(/[R$\s.]/g, '').replace(',', '.');
+        return parseFloat(cleanText) || 0;
+    }
+
+    function updateAllTotals() {
+        updateClientesTotal();
+        updateContasTotal();
+        updateComissaoMedia();
+        updateDashboard();
+    }
+
+    function updateDashboard() {
+        document.getElementById('db-saldo-usd').innerText = formatNumberForDisplay(parseValue(document.getElementById('totalSaldo').innerText), '$ ');
+        document.getElementById('db-investimento-usd').innerText = formatNumberForDisplay(parseValue(document.getElementById('totalInvestimentoUSD').innerText), '$ ');
+        document.getElementById('db-clientes').innerText = document.getElementById('totalClientes').innerText;
+        document.getElementById('db-comissao-usd').innerText = formatNumberForDisplay(parseValue(document.getElementById('comissaoMes').innerText), '$ ');
+        updateAllBRL();
+    }
+    
+    function updateAllBRL() {
+        const cotacao = parseFloat(document.getElementById('dolarCotacao').value) || 0;
+        const saldoUSD = parseValue(document.getElementById('totalSaldo').innerText);
+        document.getElementById('db-saldo-brl').innerText = formatNumberForDisplay(saldoUSD * cotacao, 'R$ ');
+        const investimentoUSD = parseValue(document.getElementById('totalInvestimentoUSD').innerText);
+        document.getElementById('db-investimento-brl').innerText = formatNumberForDisplay(investimentoUSD * cotacao, 'R$ ');
+        const comissaoUSD = parseValue(document.getElementById('comissaoMes').innerText);
+        document.getElementById('db-comissao-brl').innerText = formatNumberForDisplay(comissaoUSD * cotacao, 'R$ ');
+    }
+    
+    function updateClientesTotal() {
+        const table = document.getElementById('clientesTable').tBodies[0];
+        let totalClientes = 0, totalInvestimento = 0;
+        for (let row of table.rows) {
+            totalClientes += parseInt(parseValue(row.cells[1].innerText)) || 0;
+            totalInvestimento += parseValue(row.cells[2].innerText);
+        }
+        document.getElementById('totalClientes').innerText = totalClientes;
+        document.getElementById('totalInvestimentoUSD').innerText = formatNumberForDisplay(totalInvestimento);
+    }
+    
+    function updateContasTotal() {
+        const table = document.getElementById('contasTable').tBodies[0];
+        let totalSaldo = 0;
+        for (let row of table.rows) totalSaldo += parseValue(row.cells[1].innerText);
+        document.getElementById('totalSaldo').innerText = formatNumberForDisplay(totalSaldo);
+    }
+
+    function updateComissaoMedia() {
+        const comissaoMes = parseValue(document.getElementById('comissaoMes').innerText);
+        document.getElementById('mediaComissao').innerText = formatNumberForDisplay(comissaoMes / 7);
+    }
+
+    function formatInitialValues() {
+        document.querySelectorAll('.currency-usd').forEach(cell => {
+            cell.textContent = formatNumberForDisplay(cell.textContent);
+        });
+    }
+
+    function toggleEdit(tableId, button) {
+        const isEditing = button.innerText === 'Salvar';
+        button.innerText = isEditing ? 'Editar' : 'Salvar';
+        document.querySelectorAll(`#${tableId} [contenteditable]`).forEach(cell => cell.contentEditable = !isEditing);
+        if (isEditing) updateAllTotals();
+    }
+
+    function deleteRow(btn) {
+        if (confirm('Tem certeza?')) {
+            btn.closest('tr').remove();
+            updateAllTotals();
+        }
+    }
+
+    function addClienteRow() {
+        const newRow = document.getElementById('clientesTable').tBodies[0].insertRow();
+        newRow.innerHTML = `<td class="editable-text" contenteditable="true">NOVO CLIENTE</td><td class="editable-number" contenteditable="true">0</td><td class="editable-number currency-usd" contenteditable="true">0.00</td><td><button class="delete-btn" onclick="deleteRow(this)">Excluir</button></td>`;
+    }
+
+    function addContaRow() {
+        const newRow = document.getElementById('contasTable').tBodies[0].insertRow();
+        newRow.innerHTML = `<td class="editable-text" contenteditable="true">NOVA CONTA</td><td class="editable-number currency-usd" contenteditable="true">0.00</td><td><button class="delete-btn" onclick="deleteRow(this)">Excluir</button></td>`;
+    }
+    
+    function toggleTraderEdit(button) {
+        const card = button.closest('.trader-card');
+        const isEditing = button.innerText === 'Salvar';
+        button.innerText = isEditing ? 'Editar' : 'Salvar';
+        
+        card.querySelectorAll('.editable-number, .editable-text').forEach(el => {
+            el.contentEditable = !isEditing;
+        });
+
+        const graphPlaceholder = card.querySelector('.editable-image');
+        if (!isEditing) { // Entrando no modo de edição
+            graphPlaceholder.classList.add('editing');
+            graphPlaceholder.title = "Dê um clique duplo para inserir o link da imagem";
+            graphPlaceholder.addEventListener('dblclick', promptForImageUrl);
+        } else { // Saindo do modo de edição
+            graphPlaceholder.classList.remove('editing');
+            graphPlaceholder.title = "";
+            graphPlaceholder.removeEventListener('dblclick', promptForImageUrl);
+        }
+    }
+
+    function promptForImageUrl(event) {
+        const graphPlaceholder = event.currentTarget;
+        const currentImage = graphPlaceholder.querySelector('img');
+        const currentUrl = currentImage ? currentImage.src : '';
+        
+        const imageUrl = prompt("Por favor, insira o link (URL) da imagem do gráfico:", currentUrl);
+        if (imageUrl) {
+            graphPlaceholder.innerHTML = `<img src="${imageUrl}" alt="Gráfico de desempenho">`;
+        } else if (!currentImage) {
+            // Se o usuário cancelou e não havia imagem, restaura o ícone SVG
+            graphPlaceholder.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16 11V7h4V3h-6v4h-2V3H8v4H6V3H2v4h4v4h2V7h2v4h6zm-2 2h-4v4h4v-4zM2 13v6h4v-6H2zm6 0v6h4v-6H8zm8 0v6h4v-6h-4z"/></svg>`;
+        }
+    }
+
+    function deleteTraderCard(button) {
+        if (confirm('Tem certeza que deseja excluir este trader?')) {
+            button.closest('.trader-card').remove();
+        }
+    }
+
+    function addTraderCard(traderName = "NOVO TRADER") {
+        const newCardHTML = `
+            <div class="trader-card">
+                <div class="trader-name-header editable-text" contenteditable="false">${traderName}</div>
+                <div class="graph-placeholder editable-image" title="Dê um clique duplo para inserir o link da imagem">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16 11V7h4V3h-6v4h-2V3H8v4H6V3H2v4h4v4h2V7h2v4h6zm-2 2h-4v4h4v-4zM2 13v6h4v-6H2zm6 0v6h4v-6H8zm8 0v6h4v-6h-4z"/></svg>
+                </div>
+                <div class="trader-stats">
+                    <div class="stat-item"><span class="label">Lucro/Perda (USD)</span><span class="value editable-number" contenteditable="false">0.00</span></div>
+                    <div class="stat-item"><span class="label">Rendimento %</span><span class="value editable-number" contenteditable="false">0.00</span></div>
+                    <div class="stat-item"><span class="label">Rebaixamento %</span><span class="value editable-number" contenteditable="false">0.00</span></div>
+                    <div class="stat-item"><span class="label">Conta aberta, dias</span><span class="value editable-number" contenteditable="false">0</span></div>
+                    <div class="stat-item"><span class="label">Balanço</span><span class="value editable-number" contenteditable="false">0.00</span></div>
+                    <div class="stat-item"><span class="label">Qtd. de transações</span><span class="value editable-number" contenteditable="false">0</span></div>
+                    <div class="stat-item"><span class="label">Investidores</span><span class="value editable-number" contenteditable="false">0</span></div>
+                </div>
+                <div class="trader-actions">
+                    <button onclick="toggleTraderEdit(this)">Editar</button>
+                    <button class="delete-btn" onclick="deleteTraderCard(this)">Excluir</button>
+                </div>
+            </div>`;
+        document.getElementById('trader-list').insertAdjacentHTML('beforeend', newCardHTML);
+    }
+</script>
+
+</body>
+</html>
